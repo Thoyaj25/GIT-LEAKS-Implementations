@@ -1,0 +1,202 @@
+🔐 Gitleaks Implementation – 2025 
+
+📘 Purpose 
+Enforce secret scanning in Git workflows using Gitleaks integrated with Husky pre-commit hooks, preventing accidental commits of API keys, passwords, tokens, and other sensitive information. 
+⚙️ 1. Prerequisites 
+
+Requirement 
+
+Description / Command 
+
+Git CLI 
+
+Must be installed and configured. Verify: git --version 
+
+Node.js / npm 
+
+Required for Husky hook management. Verify: node -v, npm -v 
+
+Gitleaks Binary 
+
+Installed via Scoop (Windows) or Brew (macOS/Linux alternative). 
+
+Configuration File 
+
+.gitleaks.toml at the repo root for defining detection rules. 
+
+Repository Access 
+
+Commit/push rights to create and enforce hooks. 
+
+ 
+🧩 2. Gitleaks Installation (Windows) 
+✅ Step 1 – Set Execution Policy 
+
+Allow PowerShell to run signed scripts: 
+
+Set-ExecutionPolicy RemoteSigned -Scope CurrentUser 
+Press Y when prompted. 
+✅ Step 2 – Install Scoop (Package Manager) 
+
+Run the official install command: 
+
+irm get.scoop.sh | iex 
+Verify installation: 
+scoop –version 
+which scoop 
+✅ Step 3 – Install Gitleaks 
+Use Scoop to install Gitleaks: 
+scoop install gitleaks 
+Verify: 
+gitleaks version 
+(Optional) keep it updated: 
+scoop update 
+scoop update gitleaks 
+ 
+
+🧰 4. Gitleaks Configuration 
+
+Create .gitleaks.toml in the repository root. 
+
+title = "Gitleaks Config" 
+
+ 
+
+[extend] 
+
+useDefault = true 
+
+ 
+
+[[rules]] 
+
+description = "Private key" 
+
+regex = '''-----BEGIN (EC|PGP|DSA|RSA|OPENSSH) PRIVATE KEY-----''' 
+
+tags = ["key", "private"] 
+
+ 
+
+[[rules]] 
+
+description = "AWS Access Key" 
+
+regex = '''AKIA[0-9A-Z]{16}''' 
+
+tags = ["key", "AWS"] 
+
+ 
+
+[[rules]] 
+
+description = "Generic secret variable" 
+
+regex = '''(?i)(secret|password|apikey|token)\s*=\s*['"][A-Za-z0-9\-_\/\+=]{8,}['"]''' 
+
+tags = ["secret"] 
+ 
+
+✅ This configuration: 
+
+Uses Gitleaks’ default rules (useDefault = true) 
+
+Adds custom regex-based rules for AWS keys, private keys, and generic secrets. 
+
+
+
+🪝 5. Husky Pre-Commit Hook Integration 
+
+Step 1 – Install and Configure Husky 
+
+npm install husky --save-dev 
+npx husky install 
+Enable Git hooks: 
+npm pkg set scripts.prepare="husky install" 
+
+ 
+Step 2 – Add Gitleaks Pre-Commit Hook 
+
+Create a pre-commit hook: 
+npx husky add .husky/pre-commit "sh .husky/pre-commit" 
+ 
+Now edit .husky/pre-commit: 
+#!/bin/sh 
+
+. "$(dirname "$0")/_/husky.sh" 
+
+ 
+
+set -e  # Stop on error 
+
+set -x  # Print each command 
+
+ 
+
+echo "🚀 Running Gitleaks pre-commit secret scan..." 
+
+ 
+
+# 1. Ensure Gitleaks is installed 
+
+if ! command -v gitleaks >/dev/null 2>&1; then 
+
+  echo "⚠️  Gitleaks not found. Please install it before committing." 
+
+  exit 1 
+
+fi 
+
+ 
+
+# 2. Run Gitleaks on staged files 
+
+if gitleaks protect --staged --config=.gitleaks.toml; then 
+
+  echo "✅ No secrets detected. Safe to commit!" 
+
+else 
+
+  echo "❌ Gitleaks found potential secrets! Commit aborted." 
+
+  exit 1 
+
+fi 
+ 
+Make it executable: 
+
+chmod +x .husky/pre-commit 
+
+
+
+🧹 6. Git Ignore Configuration 
+
+Add the following entries to .gitignore : 
+node_modules 
+Dist 
+build 
+ 
+
+🧪 7. Validation and Testing 
+
+Step 1 – Create a Dummy Secret File 
+
+Create a test file named secret.js: 
+
+const password = "AKIA999999999999SDFHJZF6SHVSHBCHJJ"; 
+ 
+
+Step 2 – Try to Commit 
+git add . 
+git commit -m "check gitleaks enforcement" 
+
+ 
+Expected Output: 
+❌ Gitleaks found potential secrets! Commit aborted. 
+This confirms that the Husky + Gitleaks enforcement works correctly. 
+
+ 
+
+ 
+
+ 
