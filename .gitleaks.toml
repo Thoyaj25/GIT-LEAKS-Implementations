@@ -1,0 +1,10 @@
+title = "Generic DevSecOps lab"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "demo-synthetic-secret"
+description = "Non-credential marker used exclusively for the staged scanner lab"
+regex = '''DEMO-LEAK-[A-Z0-9]{16}'''
+keywords = ["DEMO-LEAK-"]
